@@ -1,0 +1,138 @@
+@import "uplot/dist/uPlot.min.css";
+
+:root,
+html[data-theme="pitwall-dark"] {
+  --bg-app: #07090c;
+  --bg-panel: #0d1015;
+  --bg-panel-elevated: #131820;
+  --bg-hover: #19202b;
+  --bg-input: #090c10;
+  --border-subtle: #1c232e;
+  --border-strong: #2b3545;
+
+  --text-primary: #e6ecf5;
+  --text-secondary: #92a0b5;
+  --text-muted: #5c6a80;
+
+  --accent: #38bdf8;
+  --accent-muted: rgba(56, 189, 248, 0.12);
+  --ref-color: #38bdf8;
+  --comp-color: #f97316;
+  --delta-gain: #22c55e;
+  --delta-loss: #ef4444;
+  --warn: #eab308;
+
+  --trace-speed: #38bdf8;
+  --trace-throttle: #22c55e;
+  --trace-brake: #ef4444;
+  --trace-steer: #f59e0b;
+  --trace-rpm: #a78bfa;
+
+  --chart-grid: rgba(148, 163, 184, 0.10);
+  --chart-axis: #7b8aa0;
+  --chart-cursor: rgba(226, 232, 240, 0.72);
+  --chart-line-width: 1.65;
+  --track-bg: #07090c;
+  --track-outline: #283242;
+
+  --badge-fly-bg: rgba(34, 197, 94, 0.14);
+  --badge-fly-fg: #4ade80;
+  --badge-out-bg: rgba(234, 179, 8, 0.14);
+  --badge-out-fg: #facc15;
+  --badge-in-bg: rgba(148, 163, 184, 0.14);
+  --badge-in-fg: #94a3b8;
+}
+
+/* High-contrast daylight theme engineered for direct outdoor sunlight at the pit wall */
+html[data-theme="sunlight-light"] {
+  --bg-app: #e9edf2;
+  --bg-panel: #ffffff;
+  --bg-panel-elevated: #f1f4f8;
+  --bg-hover: #e2e8f0;
+  --bg-input: #ffffff;
+  --border-subtle: #cbd5e1;
+  --border-strong: #94a3b8;
+
+  --text-primary: #090d14;
+  --text-secondary: #1e293b;
+  --text-muted: #475569;
+
+  --accent: #0047b3;
+  --accent-muted: rgba(0, 71, 179, 0.10);
+  --ref-color: #0047b3;
+  --comp-color: #c2410c;
+  --delta-gain: #0a7a33;
+  --delta-loss: #b91c1c;
+  --warn: #a16207;
+
+  --trace-speed: #0047b3;
+  --trace-throttle: #0a7a33;
+  --trace-brake: #b91c1c;
+  --trace-steer: #b45309;
+  --trace-rpm: #6d28d9;
+
+  --chart-grid: rgba(15, 23, 42, 0.14);
+  --chart-axis: #1e293b;
+  --chart-cursor: rgba(9, 13, 20, 0.88);
+  --chart-line-width: 2.2;
+  --track-bg: #f8fafc;
+  --track-outline: #94a3b8;
+
+  --badge-fly-bg: rgba(10, 122, 51, 0.12);
+  --badge-fly-fg: #065f26;
+  --badge-out-bg: rgba(161, 98, 7, 0.12);
+  --badge-out-fg: #854d0e;
+  --badge-in-bg: rgba(51, 65, 85, 0.12);
+  --badge-in-fg: #1e293b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-app);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 1px;
+}
+
+.uplot {
+  font-family: "JetBrains Mono", Consolas, monospace !important;
+}
+
+.u-legend {
+  display: none !important;
+}
