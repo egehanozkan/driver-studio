@@ -7,6 +7,11 @@ import {
   loadDemoCircuit,
   loadDemoSession,
 } from "../lib/tauriApi";
+import {
+  reconcileWorksheetForSession,
+  resolveCompLapSelection,
+  resolveRefLapSelection,
+} from "../lib/sessionStateSync";
 import type {
   CustomWorksheet,
   SessionSummary,
@@ -123,18 +128,48 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
     const sess = get().sessions.find((s) => s.id === sessionId);
     if (!sess) return;
     const { ref, comp } = pickInitialLaps(sess);
-    set({ activeSessionId: sessionId, refLap: ref, compLap: comp, zoomRange: null, cursorX: null, customChannels: [] });
+    set({
+      activeSessionId: sessionId,
+      activeWorksheet: reconcileWorksheetForSession(get().activeWorksheet, sess),
+      refLap: ref,
+      compLap: comp,
+      zoomRange: null,
+      cursorX: null,
+      customChannels: [],
+      error: null,
+    });
   },
 
   applyUpdatedSession: (summary) =>
-    set((s) => ({
-      sessions: s.sessions.some((x) => x.id === summary.id)
+    set((s) => {
+      const sessions = s.sessions.some((x) => x.id === summary.id)
         ? s.sessions.map((x) => (x.id === summary.id ? summary : x))
-        : [summary, ...s.sessions],
-    })),
+        : [summary, ...s.sessions];
 
-  setRefLap: (refLap) => set({ refLap }),
-  setCompLap: (compLap) => set({ compLap }),
+      if (summary.id !== s.activeSessionId) {
+        return { sessions };
+      }
+
+      const validLapNums = new Set(summary.laps.map((l) => l.lap_number));
+      const validChanIds = new Set(summary.channels.map((c) => c.id));
+      const fallbackLaps = pickInitialLaps(summary);
+      const nextRef = s.refLap != null && validLapNums.has(s.refLap) ? s.refLap : fallbackLaps.ref;
+      const rawComp = s.compLap != null && validLapNums.has(s.compLap) ? s.compLap : fallbackLaps.comp;
+
+      return {
+        sessions,
+        activeWorksheet: reconcileWorksheetForSession(s.activeWorksheet, summary),
+        refLap: nextRef,
+        compLap: resolveCompLapSelection(rawComp, nextRef),
+        customChannels: s.customChannels.filter((cid) => validChanIds.has(cid)),
+      };
+    }),
+
+  setRefLap: (refLap) =>
+    set((s) => resolveRefLapSelection(refLap, s.refLap, s.compLap)),
+
+  setCompLap: (compLap) =>
+    set((s) => ({ compLap: resolveCompLapSelection(compLap, s.refLap) })),
   setCursorX: (cursorX) => set({ cursorX }),
   setZoomRange: (zoomRange) => set({ zoomRange }),
 
@@ -174,7 +209,17 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
       const summary = await loadDemoSession(profile);
       const existing = get().sessions.filter((s) => s.id !== summary.id);
       const { ref, comp } = pickInitialLaps(summary);
-      set({ sessions: [summary, ...existing], activeSessionId: summary.id, refLap: ref, compLap: comp, zoomRange: null, cursorX: null, customChannels: [], loading: false });
+      set({
+        sessions: [summary, ...existing],
+        activeSessionId: summary.id,
+        activeWorksheet: reconcileWorksheetForSession(get().activeWorksheet, summary),
+        refLap: ref,
+        compLap: comp,
+        zoomRange: null,
+        cursorX: null,
+        customChannels: [],
+        loading: false,
+      });
     } catch (err) {
       set({ loading: false, error: String(err) });
     }
@@ -186,7 +231,17 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
       const summary = await loadDemoCircuit(track, profile);
       const existing = get().sessions.filter((s) => s.id !== summary.id);
       const { ref, comp } = pickInitialLaps(summary);
-      set({ sessions: [summary, ...existing], activeSessionId: summary.id, refLap: ref, compLap: comp, zoomRange: null, cursorX: null, customChannels: [], loading: false });
+      set({
+        sessions: [summary, ...existing],
+        activeSessionId: summary.id,
+        activeWorksheet: reconcileWorksheetForSession(get().activeWorksheet, summary),
+        refLap: ref,
+        compLap: comp,
+        zoomRange: null,
+        cursorX: null,
+        customChannels: [],
+        loading: false,
+      });
     } catch (err) {
       set({ loading: false, error: String(err) });
     }
@@ -198,7 +253,17 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
       const summary = await importCsvSession(path);
       const existing = get().sessions.filter((s) => s.id !== summary.id);
       const { ref, comp } = pickInitialLaps(summary);
-      set({ sessions: [summary, ...existing], activeSessionId: summary.id, refLap: ref, compLap: comp, zoomRange: null, cursorX: null, customChannels: [], loading: false });
+      set({
+        sessions: [summary, ...existing],
+        activeSessionId: summary.id,
+        activeWorksheet: reconcileWorksheetForSession(get().activeWorksheet, summary),
+        refLap: ref,
+        compLap: comp,
+        zoomRange: null,
+        cursorX: null,
+        customChannels: [],
+        loading: false,
+      });
     } catch (err) {
       set({ loading: false, error: String(err) });
     }
@@ -210,7 +275,17 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
       const summary = await importCsvText(content, name);
       const existing = get().sessions.filter((s) => s.id !== summary.id);
       const { ref, comp } = pickInitialLaps(summary);
-      set({ sessions: [summary, ...existing], activeSessionId: summary.id, refLap: ref, compLap: comp, zoomRange: null, cursorX: null, customChannels: [], loading: false });
+      set({
+        sessions: [summary, ...existing],
+        activeSessionId: summary.id,
+        activeWorksheet: reconcileWorksheetForSession(get().activeWorksheet, summary),
+        refLap: ref,
+        compLap: comp,
+        zoomRange: null,
+        cursorX: null,
+        customChannels: [],
+        loading: false,
+      });
     } catch (err) {
       set({ loading: false, error: String(err) });
     }
@@ -222,7 +297,17 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
       const summary = await importMotecLd(path);
       const existing = get().sessions.filter((s) => s.id !== summary.id);
       const { ref, comp } = pickInitialLaps(summary);
-      set({ sessions: [summary, ...existing], activeSessionId: summary.id, refLap: ref, compLap: comp, zoomRange: null, cursorX: null, customChannels: [], loading: false });
+      set({
+        sessions: [summary, ...existing],
+        activeSessionId: summary.id,
+        activeWorksheet: reconcileWorksheetForSession(get().activeWorksheet, summary),
+        refLap: ref,
+        compLap: comp,
+        zoomRange: null,
+        cursorX: null,
+        customChannels: [],
+        loading: false,
+      });
     } catch (err) {
       set({ loading: false, error: String(err) });
     }
@@ -234,7 +319,17 @@ export const useTelemetryStore = create<TelemetryState>((set, get) => ({
       const summary = await importIracingIbt(path);
       const existing = get().sessions.filter((s) => s.id !== summary.id);
       const { ref, comp } = pickInitialLaps(summary);
-      set({ sessions: [summary, ...existing], activeSessionId: summary.id, refLap: ref, compLap: comp, zoomRange: null, cursorX: null, customChannels: [], loading: false });
+      set({
+        sessions: [summary, ...existing],
+        activeSessionId: summary.id,
+        activeWorksheet: reconcileWorksheetForSession(get().activeWorksheet, summary),
+        refLap: ref,
+        compLap: comp,
+        zoomRange: null,
+        cursorX: null,
+        customChannels: [],
+        loading: false,
+      });
     } catch (err) {
       set({ loading: false, error: String(err) });
     }

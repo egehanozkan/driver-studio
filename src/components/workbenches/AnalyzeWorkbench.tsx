@@ -233,7 +233,14 @@ export const AnalyzeWorkbench: React.FC = () => {
   // Fetch binary telemetry traces (LTTB-downsampled in Rust for zoomRange)
   useEffect(() => {
     let cancelled = false;
-    if (!activeSessionId || refLap == null || activeWorksheet === "fft-events") return;
+    if (!activeSessionId || refLap == null || activeWorksheet === "fft-events") {
+      if (!activeSessionId || refLap == null) {
+        setRefSeriesMap({});
+        setCompSeriesMap({});
+        setDeltaData(null);
+      }
+      return;
+    }
 
     const loadAll = async () => {
       try {
@@ -285,6 +292,8 @@ export const AnalyzeWorkbench: React.FC = () => {
             map[cid] = { x: refRes.x, series: [refRes.series[i] ?? new Float64Array(0)] };
           });
           setRefSeriesMap(map);
+        } else {
+          setRefSeriesMap({});
         }
 
         if (compRes) {
@@ -325,7 +334,7 @@ export const AnalyzeWorkbench: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [activeSessionId, refLap]);
+  }, [activeSessionId, activeSession]);
 
   const refLapSummary = activeSession?.laps.find((l) => l.lap_number === refLap) ?? null;
   const compLapSummary = activeSession?.laps.find((l) => l.lap_number === compLap) ?? null;

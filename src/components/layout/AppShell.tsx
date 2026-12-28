@@ -12,6 +12,7 @@ import {
   Sun,
   Terminal,
 } from "lucide-react";
+import { inferCircuitSlug, inferVehicleClass } from "../../lib/sessionStateSync";
 import { isTauriRuntime } from "../../lib/tauriApi";
 import { useTelemetryStore } from "../../store/useTelemetryStore";
 import type { WorkbenchId } from "../../types/telemetry";
@@ -53,6 +54,8 @@ export const AppShell: React.FC = () => {
   } = useTelemetryStore();
 
   const activeSession = sessions.find((s) => s.id === activeSessionId) ?? null;
+  const activeCircuit = inferCircuitSlug(activeSession);
+  const activeClass = inferVehicleClass(activeSession);
 
   const [copilotOpen, setCopilotOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -63,8 +66,6 @@ export const AppShell: React.FC = () => {
       return true;
     }
   });
-  const [selectedCircuit, setSelectedCircuit] = useState("imola");
-  const [selectedClass, setSelectedClass] = useState<"Formula" | "GT3" | "MotoGP">("GT3");
   const [dragOver, setDragOver] = useState(false);
   const browserFileRef = React.useRef<HTMLInputElement | null>(null);
 
@@ -147,8 +148,6 @@ export const AppShell: React.FC = () => {
   };
 
   const switchCircuit = (track: string, cls: "Formula" | "GT3" | "MotoGP") => {
-    setSelectedCircuit(track);
-    setSelectedClass(cls);
     loadCircuitDemo(track, cls);
   };
 
@@ -225,8 +224,12 @@ export const AppShell: React.FC = () => {
 
           <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
             <select
-              value={selectedCircuit}
-              onChange={(e) => switchCircuit(e.target.value, selectedClass)}
+              value={activeCircuit}
+              onChange={(e) => {
+                if (e.target.value !== "custom") {
+                  switchCircuit(e.target.value, activeClass ?? "GT3");
+                }
+              }}
               style={{
                 background: "var(--bg-input)",
                 color: "var(--text-primary)",
@@ -237,6 +240,11 @@ export const AppShell: React.FC = () => {
                 fontWeight: 600,
               }}
             >
+              {activeCircuit === "custom" && activeSession && (
+                <option value="custom" disabled>
+                  {(activeSession.track_name || activeSession.name) + " (Custom)"}
+                </option>
+              )}
               <option value="imola">Imola (4.91 km)</option>
               <option value="monza">Monza (5.79 km)</option>
               <option value="spa">Spa-Francorchamps (7.00 km)</option>
@@ -254,8 +262,8 @@ export const AppShell: React.FC = () => {
               <button
                 key={cls.id}
                 disabled={loading}
-                onClick={() => switchCircuit(selectedCircuit, cls.id)}
-                style={toolbarBtnStyle(selectedClass === cls.id)}
+                onClick={() => switchCircuit(activeCircuit === "custom" ? "imola" : activeCircuit, cls.id)}
+                style={toolbarBtnStyle(activeClass === cls.id)}
               >
                 {cls.label}
               </button>

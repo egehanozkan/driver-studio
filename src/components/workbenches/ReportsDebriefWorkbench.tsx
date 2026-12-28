@@ -64,7 +64,15 @@ export const ReportsDebriefWorkbench: React.FC = () => {
   const [notes, setNotes] = useState("");
 
   useEffect(() => {
-    if (!activeSessionId || refLap == null) return;
+    if (!activeSessionId || refLap == null) {
+      setSplits(null);
+      setChannelsReport(null);
+      setHists([]);
+      setGgData(null);
+      setTrailData(null);
+      setCorners([]);
+      return;
+    }
     let cancelled = false;
 
     fetchSplitReport(activeSessionId)
@@ -98,7 +106,7 @@ export const ReportsDebriefWorkbench: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [activeSessionId, refLap, compLap]);
+  }, [activeSessionId, activeSession, refLap, compLap]);
 
   const jumpToCorner = (c: CornerDeltaReport) => {
     const pad = 45;

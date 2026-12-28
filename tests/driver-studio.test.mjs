@@ -8,6 +8,13 @@ import {
 } from "../src/lib/browserFallback.ts";
 import { buildDebriefCsv, buildSampleTelemetryCsv } from "../src/lib/debriefExport.ts";
 import { computeStintFuelStrategy } from "../src/lib/stintStrategy.ts";
+import {
+  inferCircuitSlug,
+  inferVehicleClass,
+  reconcileWorksheetForSession,
+  resolveCompLapSelection,
+  resolveRefLapSelection,
+} from "../src/lib/sessionStateSync.ts";
 
 test("binary Float64Array protocol round-trips accurately", () => {
   const buf = new ArrayBuffer(8 + 4 * 3 * 8);
@@ -271,4 +278,36 @@ test("stint fuel strategy computes pit window, reserve, and degradation slope ac
   assert.equal(res.totalFuelRequiredKg, 65.5);
   assert.equal(res.fuelDeltaKg, -12.5);
   assert.ok(Math.abs(res.degradationSecPerLap - 0.2) < 1e-6);
+});
+
+test("session state sync derives top-bar circuit/class and prevents lap/worksheet mismatches", () => {
+  assert.equal(
+    inferCircuitSlug({ id: "demo-istanbul-gt3", track_name: "Intercity Istanbul Park", name: "Istanbul Park Test — GT3" }),
+    "istanbul",
+  );
+  assert.equal(
+    inferCircuitSlug({ id: "demo-monaco-f1", track_name: "Circuit de Monaco", name: "Monaco Street Circuit Test — F1" }),
+    "monaco",
+  );
+  assert.equal(
+    inferCircuitSlug({ id: "csv-1", track_name: "Silverstone GP", name: "Customer Log" }),
+    "custom",
+  );
+  assert.equal(inferCircuitSlug(null), "imola");
+
+  assert.equal(inferVehicleClass({ vehicle_profile: "Formula" }), "Formula");
+  assert.equal(inferVehicleClass({ vehicle_profile: "GT3" }), "GT3");
+  assert.equal(inferVehicleClass({ vehicle_profile: "MotoGP" }), "MotoGP");
+  assert.equal(inferVehicleClass({ vehicle_profile: "Custom" }), null);
+  assert.equal(inferVehicleClass(null), null);
+
+  // Ref/Comp collision prevention swaps comparison lap to prior reference
+  assert.deepEqual(resolveRefLapSelection(4, 2, 4), { refLap: 4, compLap: 2 });
+  assert.deepEqual(resolveRefLapSelection(4, 4, 4), { refLap: 4, compLap: null });
+  assert.equal(resolveCompLapSelection(3, 3), null);
+  assert.equal(resolveCompLapSelection(4, 3), 4);
+
+  // MotoGP sessions fall back from 4-wheel tyres-aero worksheet
+  assert.equal(reconcileWorksheetForSession("tyres-aero", { vehicle_profile: "MotoGP" }), "driver-inputs");
+  assert.equal(reconcileWorksheetForSession("tyres-aero", { vehicle_profile: "Formula" }), "tyres-aero");
 });
