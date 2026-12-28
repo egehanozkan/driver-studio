@@ -4,6 +4,7 @@ import {
   Activity,
   BookOpen,
   Cpu,
+  Download,
   FileBarChart2,
   FolderOpen,
   HelpCircle,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { inferCircuitSlug, inferVehicleClass } from "../../lib/sessionStateSync";
 import { isTauriRuntime } from "../../lib/tauriApi";
+import { checkForAppUpdate, type AvailableAppUpdate } from "../../lib/updater";
 import { useTelemetryStore } from "../../store/useTelemetryStore";
 import type { WorkbenchId } from "../../types/telemetry";
 import { LapSidebar } from "./LapSidebar";
@@ -67,7 +69,28 @@ export const AppShell: React.FC = () => {
     }
   });
   const [dragOver, setDragOver] = useState(false);
+  const [availableUpdate, setAvailableUpdate] = useState<AvailableAppUpdate | null>(null);
+  const [updatingPct, setUpdatingPct] = useState<number | null>(null);
   const browserFileRef = React.useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      checkForAppUpdate().then((u) => {
+        if (u) setAvailableUpdate(u);
+      });
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleInstallUpdate = async () => {
+    if (!availableUpdate || updatingPct !== null) return;
+    setUpdatingPct(0);
+    try {
+      await availableUpdate.install((pct) => setUpdatingPct(pct ?? 0));
+    } catch {
+      setUpdatingPct(null);
+    }
+  };
 
   const dismissTour = () => {
     try {
@@ -276,6 +299,24 @@ export const AppShell: React.FC = () => {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          {availableUpdate && (
+            <button
+              onClick={handleInstallUpdate}
+              disabled={updatingPct !== null}
+              title={`Download and install Driver Studio v${availableUpdate.version}`}
+              style={{
+                ...toolbarBtnStyle(true),
+                borderColor: "var(--delta-gain)",
+                color: "var(--delta-gain)",
+              }}
+            >
+              <Download size={12} />
+              {updatingPct !== null
+                ? `Updating ${updatingPct}%`
+                : `Update v${availableUpdate.version}`}
+            </button>
+          )}
+
           <div
             style={{
               display: "flex",
